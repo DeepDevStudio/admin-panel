@@ -55,33 +55,61 @@ paymentReceived: false,
 export function BookingProvider({
   children,
 }) {
-  const [bookings, setBookings] =
-    useState(() => {
-      const savedBookings =
-        localStorage.getItem("bookings");
+  
+ const [bookings, setBookings] =
+  useState([]);
 
-      try {
-        return savedBookings
-          ? JSON.parse(savedBookings)
-          : defaultBookings;
-      } catch {
-        return defaultBookings;
-      }
-    });
+useEffect(() => {
+  fetchBookings();
+}, []);
 
-  useEffect(() => {
-    localStorage.setItem(
-      "bookings",
-      JSON.stringify(bookings)
+const fetchBookings = async () => {
+  try {
+    const response = await fetch(
+  "http://127.0.0.1:5000/api/bookings"
     );
-  }, [bookings]);
 
-  const addBooking = (booking) => {
-    setBookings((prev) => [
-      ...prev,
-      booking,
-    ]);
-  };
+    const data = await response.json();
+
+    setBookings(data);
+  } catch (error) {
+    console.error(error);
+  }
+};
+
+  const addBooking = async (booking) => {
+  try {
+    await fetch(
+      "http://127.0.0.1:5000/api/bookings",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          booking_id: booking.id,
+          customer_name:
+            booking.customer,
+          phone: booking.phone,
+          email: booking.email,
+          route: booking.route,
+          amount:
+            booking.amount.replace(
+              "₹",
+              ""
+            ),
+          car_type:
+            booking.carType,
+        }),
+      }
+    );
+
+    await fetchBookings();
+  } catch (error) {
+    console.error(error);
+  }
+};
 
   const deleteBooking = (id) => {
     setBookings((prev) =>
@@ -91,21 +119,63 @@ export function BookingProvider({
     );
   };
 
-  const updateBooking = (
-    id,
-    updatedBooking
-  ) => {
-    setBookings((prev) =>
-      prev.map((booking) =>
-        booking.id === id
-          ? {
-            ...booking,
-            ...updatedBooking,
-          }
-          : booking
-      )
+ const updateBooking = async (
+  id,
+  updatedBooking
+) => {
+  try {
+    const booking = bookings.find(
+      (b) => b.id === id
     );
-  };
+
+    if (!booking) return;
+
+    await fetch(
+      `http://localhost:5000/api/bookings/${booking.dbId}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          customer_name:
+            booking.customer,
+          phone: booking.phone,
+          email: booking.email,
+          route: booking.route,
+          amount:
+            booking.amount.replace(
+              "₹",
+              ""
+            ),
+          car_type:
+            booking.carType,
+
+          trip_status:
+            updatedBooking.status ||
+            booking.status,
+
+          vendor:
+            updatedBooking.vendor ||
+            booking.vendor,
+
+          driver:
+            updatedBooking.driver ||
+            booking.driver,
+
+          vehicle_number:
+            updatedBooking.vehicleNumber ||
+            booking.vehicleNumber,
+        }),
+      }
+    );
+
+    await fetchBookings();
+  } catch (error) {
+    console.error(error);
+  }
+};
 
   const getBookingById = (id) => {
     return bookings.find(
